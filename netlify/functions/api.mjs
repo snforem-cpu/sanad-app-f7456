@@ -18,11 +18,12 @@ function jsonError(status, code, message) {
 
 export default async function handler(request) {
   const incoming = new URL(request.url);
-  if (!incoming.pathname.startsWith(FUNCTION_PREFIX)) {
-    return jsonError(404, "not_found", "المسار غير موجود.");
-  }
 
-  const apiPath = incoming.pathname.slice(FUNCTION_PREFIX.length) || "/";
+  // Requests that arrive through the netlify.toml rewrites keep their original
+  // path (/health, /api/*); direct calls carry the function prefix.
+  const apiPath = incoming.pathname.startsWith(`${FUNCTION_PREFIX}/`)
+    ? incoming.pathname.slice(FUNCTION_PREFIX.length)
+    : incoming.pathname;
   if (apiPath !== "/health" && !apiPath.startsWith("/api/")) {
     return jsonError(404, "not_found", "المسار غير موجود.");
   }

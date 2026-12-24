@@ -2,6 +2,12 @@
   command = "echo 'Deploying SANAD API gateway'"
   publish = "public"
 
+# This project only hosts the API relay; the Next.js app is published to GitHub
+# Pages. Netlify still detects Next.js in package.json and runs its Next.js
+# plugin, which fails because "public" holds no Next.js build output.
+[build.environment]
+  NETLIFY_NEXT_PLUGIN_SKIP = "true"
+
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
