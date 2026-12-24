@@ -56,8 +56,31 @@ test("preserves API path, query, bearer token, method, and JSON body", async () 
   }
 });
 
+test("forwards rewritten requests that keep their original public path", async () => {
+  const originalFetch = globalThis.fetch;
+  const captured = [];
+  globalThis.fetch = async request => {
+    captured.push(request.url);
+    return Response.json({ ok: true });
+  };
+  try {
+    for (const path of ["/health", "/api/v1/auth/register?source=mobile"]) {
+      const response = await handler(new Request(`https://sanad-relay.example${path}`));
+      assert.equal(response.status, 200);
+    }
+    assert.deepEqual(captured, [
+      "https://sanad-api.snforem.workers.dev/health",
+      "https://sanad-api.snforem.workers.dev/api/v1/auth/register?source=mobile",
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("rejects paths outside SANAD health and API routes", async () => {
-  const response = await handler(new Request("https://sanad-relay.example/.netlify/functions/api/private"));
-  assert.equal(response.status, 404);
-  assert.equal((await response.json()).error.code, "not_found");
+  for (const path of ["/.netlify/functions/api/private", "/.netlify/functions/api", "/private"]) {
+    const response = await handler(new Request(`https://sanad-relay.example${path}`));
+    assert.equal(response.status, 404);
+    assert.equal((await response.json()).error.code, "not_found");
+  }
 });
